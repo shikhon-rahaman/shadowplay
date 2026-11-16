@@ -1,45 +1,102 @@
-# IWSDK App
+# Shadowplay
 
-This project uses `iwsdk.config.json` for declarative scene, asset, component,
-XR, and emulator configuration. Application systems remain explicit in
-`src/index.ts`.
+**Make shadow puppets with your bare hands.** A seated, controller-free VR game for Meta Quest and Meta VR devices, built for the Meta VR Start Developer Competition 2026 (Gaming track, New Experience).
 
-```sh
+**Play it:** https://shadowplayvr.netlify.app
+
+## The idea
+
+Everyone has made a shadow puppet on a wall. Shadowplay turns that into a VR game where your hands are the whole interface. A lamp glows in front of you and casts the shadow of your real, tracked hands onto a paper wall. Make a bird, a rabbit or a wolf with your fingers, and the shadow story responds.
+
+## What's in the game
+
+- **Story mode:** three short wordless scenes, about 30 seconds each.
+  1. Make a **bird** to wake a sleeping child.
+  2. Make a **wolf** to scare a crow off a fence.
+  3. Make a **rabbit** to help it hop home to its burrow.
+- **Shadow Theater:** a free-play mode that opens after the story. Each pose you hold calls a living animal onto the wall where your shadow falls. Birds flap and fly, rabbits hop, and wolves prowl. The animals react to each other: the wolf chases rabbits, and birds and rabbits flee from it, so no two shows are the same.
+- **Pinch controls:** pinch (thumb and index finger) to start the game, and pinch the lamp to drag it, which changes how your shadow falls.
+
+## Hand poses
+
+| Pose | How to make it |
+|---|---|
+| Bird | Open hand, all four fingers straight |
+| Rabbit | Index and middle fingers up, ring and pinky curled |
+| Wolf | Index, middle and ring fingers up, pinky curled |
+
+Poses must be held for half a second to count. They work with either hand.
+
+## Design goals
+
+- **Hands-first:** the whole experience can be completed without a controller.
+- **Seated:** everything happens within about two feet in front of your chest.
+- **Short sessions:** a full story run fits inside a short break.
+- **Original:** no third-party assets or services. Scenes are drawn procedurally on a canvas, and sound effects are generated with the Web Audio API.
+
+## How it works
+
+- **Pose recognition:** WebXR provides 25 joints per hand. For each finger, the game compares the distance from the wrist to the fingertip against the distance from the wrist to the finger's base. A finger counts as extended above a set ratio, and the combination of extended fingers decides the pose. There is no machine learning, so there is no model to download and no latency.
+- **Shadow projection:** every hand joint is projected along a ray from the lamp's position onto the wall plane. Moving the lamp or your hand changes the shadow naturally. The shadow is drawn with instanced circles for speed.
+- **Game logic:** a small state machine handles the title screen, the three levels, the ending and Shadow Theater. Theater animals are simple agents with their own behavior (flying, hopping, chasing and fleeing).
+
+## Controls on desktop (for testing without a headset)
+
+| Key | Action |
+|---|---|
+| `Space` | Start the game |
+| `1` / `2` / `3` | Force the bird / rabbit / wolf pose |
+| `0` | Clear the forced pose |
+| `N` | Skip to the next level |
+| `T` | Open Shadow Theater or return to the title |
+| `R` | Clear the animals in Shadow Theater |
+
+## Run it locally
+
+Requires Node.js 20.19 or newer.
+
+```
 npm install
 npm run dev
 ```
 
-Use the Runtime and Editor controls in the managed browser to switch between
-the running experience and its authored scene.
+Open the printed `https://localhost` address in a browser. The Immersive Web SDK dev server includes an XR emulator. Click **Enter XR** to start a session. On a Quest, open the hosted link in the Meta Quest Browser and tap **Enter XR**.
 
-## Starter content
+## Build
 
-The robot and welcome panel are small examples of authored scene content plus
-runtime systems. The robot turns toward the player's head and plays a sound
-when pressed. To remove the robot, delete its scene node, its `RobotSystem`
-registration from `src/index.ts` or `src/index.js`, and its `Robot` registration
-from `src/components.ts` or `src/components.js`; you can then delete the unused
-robot component and system files. To remove the welcome panel, delete its scene
-node and its `PanelSystem` registration from the application entry point.
+```
+npm run build
+```
 
-The robot stands on the second of three numbered stations. The first holds dark
-pieces you can grab and move, and the third holds a ring you can spin in place.
-The studio props (the plinths and the dark pieces, plus the floor and stage in VR
-and Desktop 3D) are built in code in `src/scene-assets/studio.scene-asset.ts` or
-`.js`. The VR and Desktop 3D background furniture is built the same way in
-`src/scene-assets/decor.scene-asset.ts` or `.js`, so the starter downloads no
-extra models. To remove any of them, delete their scene nodes and their entries
-in `src/assets.ts` or `src/assets.js`, then delete the files you no longer use.
-The station labels are `public/ui/label-*.uikitml`.
+The static site is written to `dist/`. The Vite `base` is `./`, so it works from any hosting path (Netlify, GitHub Pages, Vercel).
 
-The rest of the look is built-in components in the scene, which you can edit in
-the editor without code. The soft light on every object is the scene root's
-`IBLGradient` (select the Level Root to edit it), and the soft shadows under
-each object are `ContactShadow` nodes. In VR and Desktop 3D, the sky is the
-scene root's `DomeGradient` (its colors, tilt and dither are also on the Level
-Root), and the floor fades into it through the `DomeFade` on the floor node. AR
-projects have no sky or floor, so passthrough stays visible, and a
-`ShadowCatcher` node grounds the stations.
+## Project structure
 
-- Minimal scene walkthrough: https://iwsdk.dev/guides/01b-minimal-scene.html
-- XR-enabled projects — IWER emulator controls: https://iwsdk.dev/guides/02-testing-experience.html#iwer-controls
+| File | Purpose |
+|---|---|
+| `src/index.ts` | Creates the world and registers the system |
+| `src/shadowplay.ts` | Wall, lamp, hand tracking, pose detection, shadow projection |
+| `src/game.ts` | Story levels, Shadow Theater, title and ending screens |
+| `src/sound.ts` | Sound effects generated with the Web Audio API |
+
+Pose thresholds are at the top of `src/shadowplay.ts` (`EXTEND_RATIO`, `HOLD_MS`, `PINCH_DIST`).
+
+## Testing status
+
+Developed and tested in the Immersive Web SDK XR simulator, which provides controllers rather than finger tracking. Because of this, keyboard shortcuts force the poses during testing. The finger-extension thresholds are designed to be forgiving, but they have not yet been tuned on real hands on a headset.
+
+## Built with
+
+Immersive Web SDK (WebXR), TypeScript, Three.js, Vite and the Web Audio API.
+
+## What's next
+
+- Mixed-reality passthrough so the lamp lights your real room
+- More animals and poses
+- Shareable player-made puzzles
+- A daily challenge
+- A shared two-player wall
+
+## Credits
+
+Starter template by Meta (Immersive Web SDK, MIT license). All game code, art and sound in this repository were created for this competition.
